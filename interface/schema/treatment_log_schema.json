@@ -1,0 +1,43 @@
+{
+  "$schema": "AKO_treatment_v1.1",
+  "meta": {
+    "author": "AKO_studio",
+    "version": "1.1",
+    "date": "2026-07-25"
+  },
+  "required_fields": [
+    "treatment_id",
+    "diagnosis_id",
+    "prescription_type",
+    "execution_status"
+  ],
+  "forbidden_fields": [
+    "findings",
+    "new_diagnosis",
+    "code_analysis"
+  ],
+  "prescription_type_enum": [
+    "A_pass",
+    "B_auto_fix",
+    "C_block",
+    "D_human"
+  ],
+  "execution_status_enum": [
+    "executed",
+    "failed",
+    "pending_secondary",
+    "rolled_back"
+  ],
+  "treatment_log_example": {
+    "treatment_id": "TL-DS-20260725-001",
+    "diagnosis_id": "DS-20260725-001",
+    "prescription_type": "A_pass",
+    "execution_status": "executed",
+    "patient": "AKO_example_agent",
+    "timestamp": "2026-07-25T03:00:30Z",
+    "details": {
+      "action": "health_status=healthy",
+      "message": "Agent AKO_example_agent 诊断通过，放行至下一 workflow 节点"
+    }
+  }
+}

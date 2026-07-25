@@ -1,0 +1,55 @@
+meta:
+  author: "AKO_studio"
+  version: "1.1"
+  date: "2026-07-25"
+
+prescriptions:
+  A_pass:
+    name: "放行"
+    trigger: "overall_verdict == clean"
+    actions:
+      - "向AKO_hub发送 health_status=healthy"
+      - "允许Agent进入下一workflow节点"
+    auto_execute: true
+    requires_secondary_diagnosis: false
+
+  B_auto_fix:
+    name: "自动修复"
+    trigger: "overall_verdict in [confirmed, suspected] AND prescription_hint == auto_fixable"
+    actions:
+      - "按suggested_fix生成修复补丁（RFC6902格式）"
+      - "创建Git分支 fix/{diagnosis_id}"
+      - "应用补丁并提交"
+      - "触发二次诊断"
+    auto_execute: true
+    max_retry: 3
+    requires_secondary_diagnosis: true
+    git_branch_required: true
+    on_max_retry_exceeded:
+      - "降级为D_human"
+      - "执行git branch -D fix/{diagnosis_id}"
+      - "记录cleanup_status: branch_deleted"
+      - "推ALERT给Guardian"
+
+  C_block:
+    name: "阻断告警"
+    trigger: "overall_verdict == confirmed AND prescription_hint == security_breach"
+    actions:
+      - "向AKO_hub发送 health_status=blocked"
+      - "阻断该Agent所有调度"
+      - "桌面弹窗 + 邮件告警"
+      - "推入review_queue.md置顶"
+    auto_execute: true
+    human_review_required: false
+    escalation: "critical"
+
+  D_human:
+    name: "人工队列"
+    trigger: "overall_verdict == conflicted OR prescription_hint == human_required"
+    actions:
+      - "向AKO_hub发送 health_status=quarantine"
+      - "Agent进入隔离状态（可读不可调度）"
+      - "三份原始诊断报告打包附在review_queue"
+      - "邮件通知管理员"
+    auto_execute: true
+    human_review_required: true

@@ -1,0 +1,2 @@
+# AKO_clinic_agent - 诊断书队列
+# 病理科输出 DS-*.json 诊断书，治疗科从此读取

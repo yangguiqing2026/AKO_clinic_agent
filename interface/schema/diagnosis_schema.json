@@ -1,0 +1,87 @@
+{
+  "$schema": "AKO_diagnosis_v1.1",
+  "meta": {
+    "author": "AKO_studio",
+    "version": "1.1",
+    "date": "2026-07-25"
+  },
+  "required_fields": [
+    "diagnosis_id",
+    "timestamp",
+    "patient",
+    "tribunal",
+    "findings",
+    "overall_verdict",
+    "prescription_hint"
+  ],
+  "forbidden_fields": [
+    "action",
+    "execute",
+    "fix_code",
+    "block_agent",
+    "alert_level"
+  ],
+  "verdict_enum": {
+    "clean": "三 LLM 一致通过，零问题",
+    "confirmed": "三 LLM 一致发现问题",
+    "suspected": "2/3 发现问题，多数意见",
+    "conflicted": "三 LLM 意见分歧，无法共识"
+  },
+  "hint_enum": {
+    "auto_fixable": "有明确修复建议，可自动修复",
+    "config_issue": "配置类问题，需人工确认",
+    "security_breach": "安全问题，必须阻断",
+    "orphan_code": "孤儿代码，建议归档",
+    "human_required": "必须人工介入",
+    "null": "clean verdict 时无处方建议"
+  },
+  "finding_schema": {
+    "required": [
+      "finding_id",
+      "severity",
+      "category",
+      "description",
+      "confidence"
+    ],
+    "severity_enum": ["critical", "warning", "info"],
+    "category_enum": ["structure", "logic", "security"]
+  },
+  "suggested_fix": {
+    "format": "json_patch_rfc6902",
+    "description": "v1.1 强制要求：suggested_fix 必须为 RFC 6902 JSON Patch 格式，不允许自然语言描述",
+    "example": {
+      "patch": [
+        {
+          "op": "add",
+          "path": "/functions/calculate_price/validation",
+          "value": "if discount < 0: raise ValueError"
+        }
+      ]
+    }
+  },
+  "diagnosis_example": {
+    "diagnosis_id": "DS-20260725-001",
+    "timestamp": "2026-07-25T03:00:00Z",
+    "patient": "AKO_example_agent",
+    "tribunal": {
+      "structure_auditor": {
+        "model": "DeepSeek-V3",
+        "verdict": "clean",
+        "findings": []
+      },
+      "logic_auditor": {
+        "model": "Qwen3",
+        "verdict": "clean",
+        "findings": []
+      },
+      "security_auditor": {
+        "model": "Claude 3.5 Sonnet",
+        "verdict": "clean",
+        "findings": []
+      }
+    },
+    "findings": [],
+    "overall_verdict": "clean",
+    "prescription_hint": null
+  }
+}

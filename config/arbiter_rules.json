@@ -1,0 +1,31 @@
+{
+  "meta": {
+    "author": "AKO_studio",
+    "version": "1.1",
+    "date": "2026-07-25",
+    "description": "仲裁规则：三 LLM 冲突裁决逻辑"
+  },
+  "arbitration": {
+    "consensus_rule": {
+      "3_of_3": "clean / confirmed",
+      "2_of_3": "suspected，采纳多数意见",
+      "no_consensus": "conflicted，推入人工裁决"
+    },
+    "severity_override": {
+      "rule": "任一 LLM 标记 critical 则整体为 confirmed",
+      "note": "安全审计员（LLM-C）具有一票否决权"
+    },
+    "tie_breaker": {
+      "priority": ["security", "logic", "structure"],
+      "description": "冲突时按安全 > 逻辑 > 结构的优先级裁决"
+    }
+  },
+  "recursion": {
+    "max_depth": 2,
+    "on_exceeded": "强制转 D_human"
+  },
+  "budget": {
+    "daily_max_cny": 5.0,
+    "on_exceeded": "L3 降级为 L2 单 LLM 快诊"
+  }
+}
