@@ -31,6 +31,10 @@ SCHEMA_DIR = SOURCE_DIR / "interface" / "schema"
 PRESCRIPTIONS_DIR = SOURCE_DIR / "therapy" / "prescriptions"
 EXECUTOR_DIR = SOURCE_DIR / "therapy" / "executor"
 
+# 病理科诊断引擎
+sys.path.insert(0, str(SOURCE_DIR))
+from pathology.engine.diagnosis_engine import PathologyEngine
+
 
 def _load_diagnosis_schema() -> Dict[str, Any]:
     """加载诊断书 Schema"""
@@ -57,7 +61,7 @@ def _scan_inbox() -> List[Path]:
     return list(INBOX_DIR.glob("REQ-*.json"))
 
 
-def _process_request(req_file: Path) -> Optional[Dict[str, Any]]:
+def _process_request(req_file: Path, engine: PathologyEngine = None) -> Optional[Dict[str, Any]]:
     """处理单个体检预约单（病理科诊断）"""
     try:
         request = json.loads(req_file.read_text(encoding="utf-8"))
@@ -65,29 +69,54 @@ def _process_request(req_file: Path) -> Optional[Dict[str, Any]]:
         
         print(f"[Clinic] 开始诊断: {agent_name}")
         
-        # TODO: 调用病理科三 LLM 交叉诊断
-        # 当前为占位实现，生成基础诊断书
-        diagnosis = {
-            "diagnosis_id": _generate_diagnosis_id(
-                datetime.now().strftime("%Y%m%d"),
-                int(req_file.stem.split("-")[-1])
-            ),
-            "request_id": request.get("request_id", "unknown"),
+        # 准备 Agent 信息
+        agent_info = {
             "agent_name": agent_name,
-            "diagnosis_time": datetime.now(timezone(timedelta(hours=8))).isoformat(),
-            "auditors": {
-                "structure": {"result": "pending", "notes": "LLM-A 未配置"},
-                "logic": {"result": "pending", "notes": "LLM-B 未配置"},
-                "security": {"result": "pending", "notes": "LLM-C 未配置"}
-            },
-            "arbiter": {
-                "prescription": "A_pass",
-                "confidence": 0.5,
-                "reason": "占位诊断：LLM 未配置，默认放行"
-            },
-            "prescriptions": ["A_pass"],
-            "requires_human_review": False
+            "domain": "unknown",
+            "capabilities": []
         }
+        
+        # 如果有诊断引擎，使用真正的三 LLM 诊断
+        if engine:
+            diagnosis_result = engine.diagnose(agent_info)
+            
+            diagnosis = {
+                "diagnosis_id": _generate_diagnosis_id(
+                    datetime.now().strftime("%Y%m%d"),
+                    int(req_file.stem.split("-")[-1])
+                ),
+                "request_id": request.get("request_id", "unknown"),
+                "agent_name": agent_name,
+                "diagnosis_time": datetime.now(timezone(timedelta(hours=8))).isoformat(),
+                "auditors": diagnosis_result.get("auditors", {}),
+                "arbiter": diagnosis_result.get("arbiter", {}),
+                "prescriptions": diagnosis_result.get("prescriptions", ["A_pass"]),
+                "requires_human_review": diagnosis_result.get("requires_human_review", False),
+                "cost_cny": diagnosis_result.get("total_cost_cny", 0)
+            }
+        else:
+            # 占位诊断（无引擎）
+            diagnosis = {
+                "diagnosis_id": _generate_diagnosis_id(
+                    datetime.now().strftime("%Y%m%d"),
+                    int(req_file.stem.split("-")[-1])
+                ),
+                "request_id": request.get("request_id", "unknown"),
+                "agent_name": agent_name,
+                "diagnosis_time": datetime.now(timezone(timedelta(hours=8))).isoformat(),
+                "auditors": {
+                    "structure": {"result": "pending", "notes": "诊断引擎未初始化"},
+                    "logic": {"result": "pending", "notes": "诊断引擎未初始化"},
+                    "security": {"result": "pending", "notes": "诊断引擎未初始化"}
+                },
+                "arbiter": {
+                    "prescription": "A_pass",
+                    "confidence": 0.5,
+                    "reason": "占位诊断：引擎未初始化"
+                },
+                "prescriptions": ["A_pass"],
+                "requires_human_review": False
+            }
         
         return diagnosis
         
@@ -129,6 +158,9 @@ def run_clinic_cycle() -> Dict[str, Any]:
     """执行一次完整的诊疗周期"""
     date_str = datetime.now().strftime("%Y%m%d")
     
+    # 初始化诊断引擎
+    engine = PathologyEngine()
+    
     # 1. 扫描 inbox
     requests = _scan_inbox()
     print(f"[Clinic] 发现 {len(requests)} 份预约单")
@@ -136,7 +168,7 @@ def run_clinic_cycle() -> Dict[str, Any]:
     # 2. 病理科诊断
     diagnoses = []
     for req_file in requests:
-        diagnosis = _process_request(req_file)
+        diagnosis = _process_request(req_file, engine)
         if diagnosis:
             diagnoses.append(diagnosis)
             
@@ -168,7 +200,8 @@ def run_clinic_cycle() -> Dict[str, Any]:
         "version": "1.1",
         "requests_processed": len(requests),
         "diagnoses_generated": len(diagnoses),
-        "treatments_executed": len(treatments)
+        "treatments_executed": len(treatments),
+        "total_cost_cny": engine.daily_cost
     }
     
     return summary

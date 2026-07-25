@@ -1,0 +1,14 @@
+{
+  "treatment_id": "TL-20260725-002",
+  "diagnosis_id": "DS-20260725-002",
+  "agent_name": "AKO_business_agent",
+  "treatment_time": "2026-07-25T16:39:17.228158+08:00",
+  "prescriptions_executed": [
+    {
+      "name": "A_pass",
+      "status": "success",
+      "notes": "占位执行"
+    }
+  ],
+  "status": "success"
+}

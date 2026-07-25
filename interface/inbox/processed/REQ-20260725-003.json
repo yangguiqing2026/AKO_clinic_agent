@@ -1,0 +1,12 @@
+{
+  "request_id": "REQ-20260725-003",
+  "request_type": "scheduled_scan",
+  "trigger_source": "AKO_cluster_guardian_agent",
+  "trigger_reason": "Agent AKO_config_audit_agent 尚未进行过诊断，请安排首次体检",
+  "target": {
+    "agent_name": "AKO_config_audit_agent",
+    "scan_scope": "full",
+    "priority": "normal"
+  },
+  "requested_at": "2026-07-25T16:16:54.656223+08:00"
+}

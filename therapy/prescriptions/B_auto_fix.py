@@ -207,14 +207,37 @@ def execute(diagnosis: dict, repo_path: Path, retry_count: int = 0) -> dict:
         # 1. 确保干净的 Git 修复分支（重试时可重建）
         _prepare_fix_branch(repo_path, branch_name)
 
-        # 2. 应用补丁
-        # 注意：当前实现将同一份 patch 应用于所有 target_file；
-        # 若不同 finding 需要不同 patch，应在病理科输出中为每个 finding 独立建议 patch。
-        patch_data = suggested_fix["patch"]
-        for finding in diagnosis.get("findings", []):
-            target_file = repo_path / finding.get("target_file", "")
+        # 2. 应用补丁 — v1.1 多文件映射：
+        #    优先使用每个 finding 自己的 suggested_fix + target_file；
+        #    若 finding 未提供，则回退到诊断书顶层 suggested_fix（兼容旧格式）。
+        applied_count = 0
+        findings = diagnosis.get("findings", [])
+        # 只处理携带 suggested_fix 的 finding
+        fixable_findings = [
+            f for f in findings
+            if f.get("suggested_fix") or (suggested_fix and f.get("target_file"))
+        ]
+
+        for finding in fixable_findings:
+            per_finding_fix = finding.get("suggested_fix")
+            if per_finding_fix and per_finding_fix.get("format") == "json_patch_rfc6902":
+                patch_data = per_finding_fix["patch"]
+            elif suggested_fix:
+                patch_data = suggested_fix["patch"]
+            else:
+                continue
+
+            target_file_path = finding.get("target_file", "")
+            if not target_file_path:
+                continue
+
+            target_file = repo_path / target_file_path
             if target_file.exists() and target_file.suffix == ".json":
                 apply_json_patch(target_file, patch_data)
+                applied_count += 1
+
+        if applied_count == 0 and fixable_findings:
+            raise RuntimeError("所有标记可修复的 finding 的目标文件均不存在或非 JSON 格式")
 
         # 3. Git 提交
         subprocess.run(

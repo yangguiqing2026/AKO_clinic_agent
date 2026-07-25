@@ -1,0 +1,33 @@
+{
+  "diagnosis_id": "DS-20260725-001",
+  "request_id": "REQ-20260725-001",
+  "agent_name": "AKO_architect_agent",
+  "diagnosis_time": "2026-07-25T16:37:40.265226+08:00",
+  "auditors": {
+    "structure": {
+      "result": "error",
+      "content": "",
+      "notes": "未找到 structure_auditor 配置"
+    },
+    "logic": {
+      "result": "error",
+      "content": "",
+      "notes": "未找到 logic_auditor 配置"
+    },
+    "security": {
+      "result": "error",
+      "content": "",
+      "notes": "未找到 security_auditor 配置"
+    }
+  },
+  "arbiter": {
+    "prescription": "D_human",
+    "confidence": 0.0,
+    "reason": "所有 LLM 调用失败，需人工审查"
+  },
+  "prescriptions": [
+    "A_pass"
+  ],
+  "requires_human_review": false,
+  "cost_cny": 0.0
+}

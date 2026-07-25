@@ -1,0 +1,29 @@
+{
+  "diagnosis_id": "DS-20260725-003",
+  "request_id": "REQ-20260725-003",
+  "agent_name": "AKO_config_audit_agent",
+  "diagnosis_time": "2026-07-25T16:23:43.217427+08:00",
+  "auditors": {
+    "structure": {
+      "result": "pending",
+      "notes": "LLM-A 未配置"
+    },
+    "logic": {
+      "result": "pending",
+      "notes": "LLM-B 未配置"
+    },
+    "security": {
+      "result": "pending",
+      "notes": "LLM-C 未配置"
+    }
+  },
+  "arbiter": {
+    "prescription": "A_pass",
+    "confidence": 0.5,
+    "reason": "占位诊断：LLM 未配置，默认放行"
+  },
+  "prescriptions": [
+    "A_pass"
+  ],
+  "requires_human_review": false
+}
