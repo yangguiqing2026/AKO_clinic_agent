@@ -1,24 +1,40 @@
-agent_id: AKO_clinic_agent
-name: 诊所 Agent
-version: 0.1.0
+agent_id: AKO_clinic
+name: Clinic Agent
+version: 1.0.0
 author: AKO_studio
 created_date: '2026-07-30'
+updated_date: '2026-07-31'
 status: dev
-description: 'TODO: 一句话描述功能（不超过50字）'
+
+description: >
+  Agent诊所：诊断并修复AKO体系内Agent的运行异常和配置问题
+
 capabilities:
-- 'TODO: 能力1'
-- 'TODO: 能力2'
+  - "Agent健康诊断"
+  - "配置问题自动修复"
+  - "运行异常排查"
+
+category: ['infrastructure']
+interface_type: cli
+
 dependencies:
-- python>=3.9
+  - python>=3.9
+
 interfaces:
-  input: 'TODO: 输入方式'
-  output: 'TODO: 输出方式'
+  input: "CLI参数 / 配置文件"
+  output: "结果文件 / 日志"
+
 health_probe:
   endpoint: /health
   expected_response: ok
+
 registry:
   registry_agent: AKO_registry_agent
   registered: false
+
 tags:
-- monitoring
-- support
+  - "diagnostics"
+  - "repair"
+  - "health"
+
+entry_point: main.py
