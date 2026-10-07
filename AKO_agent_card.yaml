@@ -1,40 +1,44 @@
-agent_id: AKO_clinic
+level: B
 name: Clinic Agent
-version: 1.0.0
+version: v1.0.0
 author: AKO_studio
 created_date: '2026-07-30'
 updated_date: '2026-07-31'
 status: dev
+description: 'Agent诊所：诊断并修复AKO体系内Agent的运行异常和配置问题
 
-description: >
-  Agent诊所：诊断并修复AKO体系内Agent的运行异常和配置问题
-
+  '
 capabilities:
-  - "Agent健康诊断"
-  - "配置问题自动修复"
-  - "运行异常排查"
-
-category: ['infrastructure']
+- Agent健康诊断
+- 配置问题自动修复
+- 运行异常排查
+category:
+- infrastructure
 interface_type: cli
-
 dependencies:
-  - python>=3.9
-
+- python>=3.9
 interfaces:
-  input: "CLI参数 / 配置文件"
-  output: "结果文件 / 日志"
-
+  input: CLI参数 / 配置文件
+  output: 结果文件 / 日志
 health_probe:
   endpoint: /health
   expected_response: ok
-
 registry:
   registry_agent: AKO_registry_agent
   registered: false
-
 tags:
-  - "diagnostics"
-  - "repair"
-  - "health"
-
+- diagnostics
+- repair
+- health
 entry_point: main.py
+instance_id: AKO_deepseek_v3_2_inst_0012
+legal_entity: 91520198MAC8N3YB6U
+lineage:
+- family: deepseek
+  version: v3_2
+  base_model: deepseek_chat
+former_names: []
+# 2026-10-07（WO-014 批二 · S2 归档降级，审签侧 13:04【批二】档A授权）：无运行日志，长期停工。
+# registry status=orphan（归档·可复活：orphan→incubating）；卡面 dormant 语义统一；目录与历史全保留。
+lifecycle_state: dormant
+agent_id: AKO_clinic_agent
