@@ -127,3 +127,22 @@ overall=conflicted  （三审有分歧→转人工，符合设计）
 1. `llm_config.yaml` 的 `cost_per_1k` 估算价仍按 M2.7（0.004/1K）记，M3.1-Flash 实际单价需财务核对；当前估算不影响功能。
 2. 本次仅验证 logic 一家切换。DeepSeek（deepseek-chat）与 Kimi（kimi-k2.6）调用正常，但同样存在"模型下架未监测"风险，建议后续加一个 `/v1/models` 定期探活。
 3. runbook（v1.0.0，10-19）仍记 clinic 为 `standby/staging`，自有卡面为 `production`；本次三审链路已实测可用，口径需业主裁定统一。
+
+---
+
+## 七、补办事项（2026-12-01 13:00–13:10，业主令「接着办」）
+
+第六节遗留两项当场办结：
+
+1. **口径统一**：runbook standby 的两条理由经实测复核全部过时——① `.env` 三家 key
+   全配置（DeepSeek 35 / MiniMax 126 / Kimi 51 字符，当日真调用全 success）；
+   ② 结构化抽取实测 DS-20261201-008/009 产出 7/7、5/5 条 findings 全带
+   RFC6902 suggested_fix。runbook 升 **v1.0.1** 改记 `production`，与卡面对齐
+   （卡面 updated_date 同步 2026-12-01）。
+2. **LLM 模型探活**：`scripts/probe_llm_providers.py` 增 latest 固定快照
+   （`logs/clinic_llm_probe_latest.json`：probe_status OK/FAIL + failed_auditors
+   + 源报告名）；计划任务 **AKO-Clinic-LLM-Probe** 每日 07:30 真调用三家审计员，
+   LastTaskResult=0 验收。此前探针最后一次运行是 10-19——M2.7 下架一个多月
+   无人察觉正是缺此环节。
+
+提交：`de38cd7`（上午修复）、`ecc8487`（口径统一+探活）。
