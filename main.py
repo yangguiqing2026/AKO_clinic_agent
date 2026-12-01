@@ -217,8 +217,12 @@ HINT_MAP = {
     "D_human": "human_required",
 }
 
-# 自动执行白名单：只有 A_pass / C_block 允许产生副作用；
-# D_human（隔离）与 B_auto_fix（改代码）必须留人工。
+# 自动执行白名单：A_pass / C_block 默认允许产生副作用。
+# 2026-12-01 策略细化（用户批准）：低风险 B_auto_fix（仅 JSON 备注类 patch、
+# 无 security/critical、≤10 操作）不再因 requires_human_review 恒真而无差别
+# 降级为 D_human。全局白名单默认仍不含 B_auto_fix；仅当 ALLOW_LOW_RISK_B 开启
+# 且病例通过 _b_is_low_risk 时，才在 _execute_treatment 内动态纳入，且仍要过
+# _secondary_diagnosis（改动文件三审全 A_pass + pytest 全绿）这道硬闸门。
 EXECUTABLE_PRESCRIPTIONS = frozenset(
     item.strip()
     for item in (os.environ.get(
@@ -227,6 +231,10 @@ EXECUTABLE_PRESCRIPTIONS = frozenset(
 )
 ALLOW_D_FOR_ACTIVE = (
     os.environ.get("AKO_CLINIC_ALLOW_D_ACTIVE", "1").strip().lower()
+    not in ("0", "false", "no")
+)
+ALLOW_LOW_RISK_B = (
+    os.environ.get("AKO_CLINIC_ALLOW_LOW_RISK_B", "1").strip().lower()
     not in ("0", "false", "no")
 )
 
@@ -326,6 +334,10 @@ def _build_diagnosis_doc(diagnosis: Dict[str, Any]) -> Dict[str, Any]:
         doc["agent_path"] = str(diagnosis["agent_path"])
     if isinstance(diagnosis.get("request_origin"), dict):
         doc["request_origin"] = diagnosis["request_origin"]
+        # 2026-12-01: 自测来源显式标记，与真病员区分；统计口径据此排除，
+        # 单据本身仍保留在队列供追溯。
+        if str(diagnosis["request_origin"].get("trigger_source") or "") == "AKO_selftest":
+            doc["is_selftest"] = True
     has_valid_target = any(f.get("target_file") for f in findings)
     if diagnosis.get("suggested_fix") and has_valid_target:
         doc["suggested_fix"] = diagnosis["suggested_fix"]
@@ -515,8 +527,15 @@ def _select_prescription(diagnosis: Dict[str, Any]) -> str:
         prescription = "C_block"
     elif verdict in ("confirmed", "suspected") and hint == "auto_fixable":
         prescription = "B_auto_fix"
-    if diagnosis.get("requires_human_review") and prescription in ("A_pass", "B_auto_fix"):
-        return "D_human"
+    if diagnosis.get("requires_human_review"):
+        # 2026-12-01 规则细化：仲裁器对 B_auto_fix 恒置 requires_human_review=True，
+        # 无差别降级会让低风险 JSON 备注类修复永远到不了执行点（DS-007/008/009 全
+        # D_human 的根因）。低风险白名单通过时保留 B_auto_fix，由后续二次诊断把关；
+        # 非低风险 / A_pass 复核标记仍降级 D_human。开关可一键回退旧行为。
+        if prescription == "B_auto_fix" and ALLOW_LOW_RISK_B and _b_is_low_risk(diagnosis)[0]:
+            return "B_auto_fix"
+        if prescription in ("A_pass", "B_auto_fix"):
+            return "D_human"
     return prescription
 
 
@@ -691,6 +710,11 @@ def _execute_treatment(
                else frozenset(allowed_prescriptions))
     if prescription == "D_human" and ALLOW_D_FOR_ACTIVE and _origin_is_active_repair(diagnosis):
         allowed = frozenset(set(allowed) | {"D_human"})
+    # 2026-12-01 策略细化：低风险 B_auto_fix 动态纳入本次允许集合。
+    # 二次诊断（改动文件三审全 A_pass + pytest 全绿）仍是硬闸门，不过则回滚。
+    if (prescription == "B_auto_fix" and ALLOW_LOW_RISK_B
+            and _b_is_low_risk(diagnosis)[0]):
+        allowed = frozenset(set(allowed) | {"B_auto_fix"})
 
     if dry_run:
         return {
@@ -994,7 +1018,7 @@ def run_clinic_cycle(
         "diagnosis_error_count": diagnosis_error_count,
         "treatment_failure_count": treatment_failure_count,
         "inbox_backlog": len(_scan_inbox()),
-        "diagnosis_queue_depth": len(list(DIAGNOSIS_QUEUE_DIR.glob("DS-*.json"))),
+        "diagnosis_queue_depth": _count_real_diagnosis_docs(),
         "treatment_mode": "execute" if execute_treatment else "dry_run",
         "total_cost_cny": engine.daily_cost
     }
@@ -1017,6 +1041,23 @@ def run_clinic_cycle(
             logger.warning("Clinic 心跳任务上报失败: %s", exc)
 
     return summary
+
+
+def _count_real_diagnosis_docs() -> int:
+    """统计正式诊断书数量，排除 is_selftest 标记的自测单（2026-12-01）。
+
+    容错：损坏/不可读的诊断书按正式单计入，避免漏报积压。
+    """
+    count = 0
+    for path in DIAGNOSIS_QUEUE_DIR.glob("DS-*.json"):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            if doc.get("is_selftest"):
+                continue
+        except (OSError, json.JSONDecodeError, AttributeError):
+            pass
+        count += 1
+    return count
 
 
 def _write_metrics(summary: Dict[str, Any]) -> None:
