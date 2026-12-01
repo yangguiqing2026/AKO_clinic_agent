@@ -1,9 +1,21 @@
-# AKO_clinic_agent - 三 LLM API 配置
+# AKO_clinic_agent - 三 LLM API 配置（DeepSeek + MiniMax + Kimi）
 # 所有 API Key 通过环境变量注入，不直接写在配置文件中
 meta:
   author: "AKO_studio"
-  version: "1.1"
+  version: "1.2"
   date: "2026-07-25"
+
+# 网络策略：本机存在失效代理 127.0.0.1:9，LLM 调用必须直连。
+# 若部署环境确需经代理出网，把 respect_env_proxy 改为 true，
+# 并确保 bypass_hosts 中的域名不被代理接管。
+network:
+  respect_env_proxy: false
+  bypass_hosts:
+    - "api.deepseek.com"
+    - "api.minimaxi.com"
+    - "api.moonshot.cn"
+    - "localhost"
+    - "127.0.0.1"
 
 llm_registry:
   structure_auditor:
@@ -19,30 +31,30 @@ llm_registry:
     retry: 2
 
   logic_auditor:
-    name: "LLM-B 逻辑审计员"
-    model: "qwen-plus"
-    provider: "阿里云 DashScope (千问)"
-    endpoint: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
-    api_key_env: "ALIYUN_API_KEY"
-    api_key_source: "AKO_Hub/.env → AKO_workflow/.env"
+    name: "LLM-B MiniMax 逻辑审计员"
+    model: "MiniMax-M3.1-Flash"
+    provider: "MiniMax"
+    endpoint: "https://api.minimaxi.com/v1/chat/completions"
+    api_key_env: "MINIMAX_API_KEY"
+    api_key_source: "AKO_architect_agent/secrets.env → AKO_clinic_agent/.env"
     max_tokens: 4096
     temperature: 0.1
-    timeout_seconds: 30
+    timeout_seconds: 60
     retry: 2
-    note: "通过阿里云 DashScope 调用 Qwen 模型，兼容 OpenAI SDK 格式"
+    note: "2026-12-01：MiniMax-M2.7 及 M2.x/highspeed 已被服务端下架（404 no longer available），经 /v1/models 实测 + 真调用验证切换到 MiniMax-M3.1-Flash；兼容 OpenAI Chat Completions 格式，temperature=0.1 可用"
 
   security_auditor:
     name: "LLM-C 安全审计员"
-    model: "moonshot-v1-32k"
+    model: "kimi-k2.6"
     provider: "Moonshot Kimi (替代 Claude)"
     endpoint: "https://api.moonshot.cn/v1/chat/completions"
     api_key_env: "KIMI_API_KEY"
     api_key_source: "AKO_Hub/.env → AKO_workflow/.env"
     max_tokens: 4096
-    temperature: 0.1
-    timeout_seconds: 30
+    temperature: 1.0
+    timeout_seconds: 180
     retry: 2
-    note: "原设计为 Anthropic Claude 3.5 Sonnet，因无 Claude API Key，用 Kimi 替代安全审计；Kimi 支持 32K 上下文"
+    note: "旧 moonshot-v1-32k 已下架（404），改用账号可用的 kimi-k2.6；kimi-k 系列要求 temperature=1.0"
 
 # 渐进式诊断策略
 progressive_diagnosis:
