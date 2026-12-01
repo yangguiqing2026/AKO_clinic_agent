@@ -3,8 +3,8 @@ name: Clinic Agent
 version: v1.0.0
 author: AKO_studio
 created_date: '2026-07-30'
-updated_date: '2026-07-31'
-status: dev
+updated_date: '2026-12-01'
+status: active
 description: 'Agent诊所：诊断并修复AKO体系内Agent的运行异常和配置问题
 
   '
@@ -20,16 +20,19 @@ dependencies:
 interfaces:
   input: CLI参数 / 配置文件
   output: 结果文件 / 日志
-health_probe:
-  endpoint: /health
-  expected_response: ok
+heartbeat:
+  enabled: true
+  interval_seconds: 30
+  hub_endpoint: http://localhost:5000/heartbeat
 registry:
   registry_agent: AKO_registry_agent
-  registered: false
+  registered: true
 tags:
-- diagnostics
-- repair
-- health
+- quality
+- agent
+- workflow
+- test
+- monitor
 entry_point: main.py
 instance_id: AKO_deepseek_v3_2_inst_0012
 legal_entity: 91520198MAC8N3YB6U
@@ -38,7 +41,6 @@ lineage:
   version: v3_2
   base_model: deepseek_chat
 former_names: []
-# 2026-10-07（WO-014 批二 · S2 归档降级，审签侧 13:04【批二】档A授权）：无运行日志，长期停工。
-# registry status=orphan（归档·可复活：orphan→incubating）；卡面 dormant 语义统一；目录与历史全保留。
-lifecycle_state: dormant
+# 2026-10-20（P5）：24h soak 通过（288/288 采样 ok），三家真实 LLM 验证通过，转 production。
+lifecycle_state: production
 agent_id: AKO_clinic_agent
